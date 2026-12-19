@@ -2,6 +2,15 @@
 
 Compares the INE callejero zip (source of truth) with CSV exports of Oracle reference tables at province, municipality and postal-code level. Read-only: no network at runtime, no database connection, no runtime dependencies.
 
+## Data
+
+The INE callejero zip (~50 MB) is official public data and is intentionally not stored in this repository. Download the edition you want to audit:
+
+- 2026-07 edition: <https://www.ine.es/prodyser/callejero/caj_esp/caj_esp_072026.zip>
+  - 49,804,674 bytes · SHA-256 `b2e4522a8870558f7300a44b4575ec32b45d2c19f60b8324dd5c951609a3cac6`
+
+Other editions use a similar `caj_esp_<MMYYYY>.zip` URL pattern, but INE does not guarantee that all of them stay available at predictable URLs; check the official callejero page for what is published.
+
 ## Input format
 
 - Separator is detected in the header: comma, semicolon or tab.

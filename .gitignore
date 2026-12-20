@@ -1,6 +1,7 @@
 node_modules/
 out/
 *.csv
+!fixtures/**/*.csv
 .env
 .env.*
 *.log

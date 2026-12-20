@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import type { IneSub } from '../src/ine-sub.ts';
-import { buildProbe, formatProbe, writeProbe } from '../src/probe.ts';
+import { buildProbe, formatProbe, spreadByProvince, writeProbe } from '../src/probe.ts';
 import type { NetCodPos, NetSnapshot } from '../src/types.ts';
 
 const cp = (codigoPostal: string, entcolCod: string, entsinCod: string, nucleoCod: string, municipioId = '28007'): NetCodPos => ({
@@ -118,6 +118,21 @@ test('buildProbe keeps every example when the limit is lifted and caps them othe
   const wide: NetSnapshot = { ...net, codPos: Array.from({ length: 3 }, (_, i) => cp(`2892${i}`, '99', '99', '01')) };
   assert.equal(buildProbe(ine, wide, 2).examples['TGTCODPOS: ENTCOL or ENTSIN is 99']?.length, 2);
   assert.equal(buildProbe(ine, wide, Number.POSITIVE_INFINITY).examples['TGTCODPOS: ENTCOL or ENTSIN is 99']?.length, 3);
+});
+
+test('spreadByProvince takes examples from different provinces instead of the first ones', () => {
+  const list = ['01001/a', '01001/b', '01002/c', '02001/d', '03001/e', '04001/f', '04001/g'];
+  assert.deepEqual(spreadByProvince(list, 4), ['01001/a', '02001/d', '03001/e', '04001/f']);
+  assert.deepEqual(spreadByProvince(list, 6), ['01001/a', '02001/d', '03001/e', '04001/f', '01001/b', '04001/g']);
+  assert.deepEqual(spreadByProvince(list, 2), ['01001/a', '03001/e']);
+  assert.deepEqual(spreadByProvince(list, Number.POSITIVE_INFINITY), list);
+  assert.deepEqual(spreadByProvince(list.slice(0, 2), 5), ['01001/a', '01001/b']);
+});
+
+test('buildProbe reports the total number of examples per category', () => {
+  const r = buildProbe(ine, net, 1);
+  assert.equal(r.exampleTotals['TGTCODPOS: ENTCOL or ENTSIN is 99'], 1);
+  assert.match(formatProbe(r), /\(1 of 1, spread across provinces\)/);
 });
 
 test('buildProbe refuses a snapshot without the sub-municipal tables', () => {

@@ -37,16 +37,50 @@ export interface ProbeResult {
   };
   /** .net NUCLEO bucket (00, 01, other) -> INE núcleo classes that have the row's postal code -> rows. */
   crosstab: Record<string, Record<string, number>>;
-  /** Category -> examples (at most 200 each). */
+  /** Category -> examples, spread across provinces (at most 200 each by default). */
   examples: Record<string, string[]>;
+  /** Category -> how many examples exist in total. */
+  exampleTotals: Record<string, number>;
 }
 
 type Examples = Record<string, string[]>;
 
-const addExample = (examples: Examples, category: string, text: string, limit: number): void => {
+const addExample = (examples: Examples, category: string, text: string): void => {
   const list = examples[category] ?? (examples[category] = []);
-  if (list.length < limit) list.push(text);
+  list.push(text);
 };
+
+/**
+ * Picks at most `limit` examples spread across provinces (the first two digits of each example, which always
+ * starts with a municipality code): round-robin over the provinces, or over evenly spaced ones when there are
+ * more provinces than `limit`. Without this, sorted examples would all come from the first provinces.
+ */
+export function spreadByProvince(list: string[], limit: number): string[] {
+  if (list.length <= limit) return list;
+  const groups = new Map<string, string[]>();
+  for (const text of list) {
+    const province = text.slice(0, 2);
+    const group = groups.get(province);
+    if (group === undefined) groups.set(province, [text]);
+    else group.push(text);
+  }
+  const provinces = [...groups.keys()].sort();
+  const chosen =
+    provinces.length > limit ? Array.from({ length: limit }, (_, i) => provinces[Math.floor((i * provinces.length) / limit)] ?? '') : provinces;
+  const out: string[] = [];
+  for (let round = 0; out.length < limit; round += 1) {
+    let added = false;
+    for (const province of chosen) {
+      const text = groups.get(province)?.[round];
+      if (text === undefined) continue;
+      out.push(text);
+      added = true;
+      if (out.length >= limit) break;
+    }
+    if (!added) break;
+  }
+  return out;
+}
 
 const inScope = (keys: Iterable<string>, municipalities: Set<string>): Set<string> => {
   const out = new Set<string>();
@@ -54,11 +88,11 @@ const inScope = (keys: Iterable<string>, municipalities: Set<string>): Set<strin
   return out;
 };
 
-function compareSets(ine: Set<string>, net: Set<string>, category: string, examples: Examples, limit: number): SetCompare {
+function compareSets(ine: Set<string>, net: Set<string>, category: string, examples: Examples): SetCompare {
   const onlyIne = [...ine].filter((key) => !net.has(key)).sort();
   const onlyNet = [...net].filter((key) => !ine.has(key)).sort();
-  for (const key of onlyIne) addExample(examples, `${category}: only in INE`, key, limit);
-  for (const key of onlyNet) addExample(examples, `${category}: only in .net`, key, limit);
+  for (const key of onlyIne) addExample(examples, `${category}: only in INE`, key);
+  for (const key of onlyNet) addExample(examples, `${category}: only in .net`, key);
   return { ine: ine.size, net: net.size, common: ine.size - onlyIne.length, onlyIne: onlyIne.length, onlyNet: onlyNet.length };
 }
 
@@ -73,15 +107,14 @@ export function compareEntities(
   ine: IneSub,
   net: NetSnapshot,
   examples: Examples,
-  limit = EXAMPLES_IN_FILES,
 ): Pick<ProbeResult, 'scope' | 'colectivas' | 'singulares' | 'names'> {
   const hierarchy = requireHierarchy(net);
   const municipalities = municipalitiesOf(net);
   const ineMunicipalities = new Set([...ine.colectivas].map((key) => key.slice(0, 5)));
   const ineColectivas = inScope(ine.colectivas, municipalities);
   const ineSingulares = inScope(ine.singulares, municipalities);
-  const colectivas = compareSets(ineColectivas, new Set(hierarchy.entcols.keys()), 'colectiva', examples, limit);
-  const singulares = compareSets(ineSingulares, new Set(hierarchy.entsins.keys()), 'singular', examples, limit);
+  const colectivas = compareSets(ineColectivas, new Set(hierarchy.entcols.keys()), 'colectiva', examples);
+  const singulares = compareSets(ineSingulares, new Set(hierarchy.entsins.keys()), 'singular', examples);
   const names = { compared: 0, agree: 0, missing: 0 };
   for (const [key, netName] of hierarchy.entsins) {
     if (!ineSingulares.has(key)) continue;
@@ -93,7 +126,7 @@ export function compareEntities(
       names.compared += 1;
       // INE truncates entity names to 25 characters, so one name may be a prefix of the other.
       if (own.startsWith(ineName) || ineName.startsWith(own)) names.agree += 1;
-      else addExample(examples, 'name mismatch', `${key}  INE "${ineName}" vs .net "${own}"`, limit);
+      else addExample(examples, 'name mismatch', `${key}  INE "${ineName}" vs .net "${own}"`);
     }
   }
   return {
@@ -145,7 +178,6 @@ export function compareCodpos(
   ine: IneSub,
   net: NetSnapshot,
   examples: Examples,
-  limit = EXAMPLES_IN_FILES,
 ): Pick<ProbeResult, 'codpos' | 'crosstab'> {
   const municipalities = municipalitiesOf(net);
   const ineEntities = inScope(ine.singulares, municipalities);
@@ -159,25 +191,25 @@ export function compareCodpos(
     const label = `${c.municipioId}/${c.entcolCod}/${c.entsinCod}/${c.nucleoCod}  cp ${c.codigoPostal}`;
     if (![c.entcolCod, c.entsinCod, c.nucleoCod].every((code) => /^\d{2}$/.test(code))) {
       codpos.badCodes += 1;
-      addExample(examples, 'TGTCODPOS: empty or non-numeric entity codes', label, limit);
+      addExample(examples, 'TGTCODPOS: empty or non-numeric entity codes', label);
       continue;
     }
     netEntityCps.add(`${c.municipioId}/${c.entcolCod}/${c.entsinCod}/${c.codigoPostal}`);
     if (c.entcolCod === '99' || c.entsinCod === '99') {
       codpos.code99 += 1;
-      addExample(examples, 'TGTCODPOS: ENTCOL or ENTSIN is 99', label, limit);
+      addExample(examples, 'TGTCODPOS: ENTCOL or ENTSIN is 99', label);
       continue;
     }
     const entity = `${c.municipioId}/${c.entcolCod}/${c.entsinCod}`;
     if (!ineEntities.has(entity)) {
       codpos.noEntity += 1;
-      addExample(examples, 'TGTCODPOS: entity not in INE', label, limit);
+      addExample(examples, 'TGTCODPOS: entity not in INE', label);
       continue;
     }
     const nucleos = byEntity.get(entity)?.get(c.codigoPostal);
     if (nucleos === undefined) {
       codpos.cpNotInEntity += 1;
-      addExample(examples, 'TGTCODPOS: postal code not in that INE entity', label, limit);
+      addExample(examples, 'TGTCODPOS: postal code not in that INE entity', label);
       continue;
     }
     codpos.matched += 1;
@@ -189,18 +221,24 @@ export function compareCodpos(
     for (const cp of byCp.keys()) {
       if (netEntityCps.has(`${entity}/${cp}`)) continue;
       codpos.ineAbsent += 1;
-      addExample(examples, 'INE entity+postal code absent from TGTCODPOS', `${entity}  cp ${cp}`, limit);
+      addExample(examples, 'INE entity+postal code absent from TGTCODPOS', `${entity}  cp ${cp}`);
     }
   }
   return { codpos, crosstab };
 }
 
-/** `limit` caps the examples kept per category (200 by default; Infinity for the full listing). */
+/** `limit` caps the examples kept per category (200 by default; Infinity for the full listing), spread by province. */
 export function buildProbe(ine: IneSub, net: NetSnapshot, limit = EXAMPLES_IN_FILES): ProbeResult {
+  const all: Examples = {};
+  const entities = compareEntities(ine, net, all);
+  const rows = compareCodpos(ine, net, all);
   const examples: Examples = {};
-  const entities = compareEntities(ine, net, examples, limit);
-  const rows = compareCodpos(ine, net, examples, limit);
-  return { ...entities, ...rows, examples };
+  const exampleTotals: Record<string, number> = {};
+  for (const [category, list] of Object.entries(all)) {
+    exampleTotals[category] = list.length;
+    examples[category] = spreadByProvince(list, limit);
+  }
+  return { ...entities, ...rows, examples, exampleTotals };
 }
 
 const pct = (part: number, whole: number): string => (whole === 0 ? 'n/a' : `${((100 * part) / whole).toFixed(1)}%`);
@@ -231,8 +269,9 @@ export function formatProbe(result: ProbeResult, edition = 'unknown'): string {
     }
   }
   for (const [category, list] of Object.entries(result.examples).sort(([a], [b]) => a.localeCompare(b))) {
-    lines.push(`${category} (first ${Math.min(list.length, EXAMPLES_IN_REPORT)}):`);
-    for (const example of list.slice(0, EXAMPLES_IN_REPORT)) lines.push(`    ${example}`);
+    const shown = spreadByProvince(list, EXAMPLES_IN_REPORT);
+    lines.push(`${category} (${shown.length} of ${result.exampleTotals[category] ?? list.length}, spread across provinces):`);
+    for (const example of shown) lines.push(`    ${example}`);
   }
   return lines.join('\n');
 }

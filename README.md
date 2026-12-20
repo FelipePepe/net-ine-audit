@@ -67,6 +67,26 @@ With `--download` the script fetches the INE zip first (edition `MMYYYY`, defaul
 - Stage lines and the progress bar go to stderr, so `./run-probe.sh --download csv-dir > report.txt` keeps the report clean.
 - `INE_BASE_URL` overrides the INE folder URL (for example a local mirror). Needs `curl` and `sha256sum`; this is the only part of the project that uses the network.
 
+### Windows
+
+`run-probe.ps1` does the same in PowerShell (Windows PowerShell 5.1 or PowerShell 7). It needs Node 20+, pnpm and `curl.exe` (shipped with Windows 10 1803+ and Windows 11). PowerShell blocks unsigned scripts by default, so run it with a one-off execution-policy bypass:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-probe.ps1 -Download -CsvDir C:\exports
+powershell -ExecutionPolicy Bypass -File .\run-probe.ps1 -Zip caj_esp_072026.zip -CsvDir C:\exports -OutDir out-probe -Full
+```
+
+| Parameter | Meaning |
+|---|---|
+| `-Zip <file>` | Use a zip you already have (instead of `-Download`). |
+| `-Download` | Fetch the zip into `downloads\` with a progress bar, verify it and start the probe. |
+| `-Edition MMYYYY` | Edition to download with `-Download` (default `072026`). |
+| `-CsvDir <dir>` | Folder with the six `TGT*.csv` exports (required). |
+| `-OutDir <dir>` | Output folder (default `out-probe`). |
+| `-Full` | Keep every example row instead of the first 200 per category. |
+
+Download, cache, resume, checksum and `INE_BASE_URL` behave as in `run-probe.sh`; stage lines and the progress bar do not go to stdout, so `> report.txt` keeps the report clean.
+
 All six tables are required. The hypothesis under test is that the INE 5-digit entity code `ab cd e` is `.net` ENTCOL code + ENTSIN code + a check digit. The report has four blocks:
 
 1. Colectivas: INE `municipality/ab` against `.net` `municipality/ENTCOL`.

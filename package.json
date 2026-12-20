@@ -1,6 +1,6 @@
 {
   "name": "net-ine-audit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Compares the INE callejero zip with CSV exports of the .net Oracle reference tables (read-only).",
   "type": "module",

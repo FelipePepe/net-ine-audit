@@ -1,0 +1,203 @@
+{
+ "clean": {
+  "corruption": "fixtures limpias (sin corromper)",
+  "expected": {},
+  "observed": {},
+  "exit": 0,
+  "verdict": "OK"
+ },
+ "E01": {
+  "corruption": "Borrar la fila de provincia 51 (Ceuta)",
+  "expected": {
+   "E01": 1,
+   "E03": 1,
+   "E10": 5,
+   "E12": 1
+  },
+  "observed": {
+   "E01": 1,
+   "E03": 1,
+   "E10": 5,
+   "E12": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E02": {
+  "corruption": "Añadir provincia falsa '99'",
+  "expected": {
+   "E02": 1
+  },
+  "observed": {
+   "E02": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E03": {
+  "corruption": "Borrar la fila de Alcorcón (28007)",
+  "expected": {
+   "E03": 1,
+   "E10": 5
+  },
+  "observed": {
+   "E03": 1,
+   "E10": 5
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E04": {
+  "corruption": "Añadir municipio falso 28999 con FK de provincia válida",
+  "expected": {
+   "E04": 1
+  },
+  "observed": {
+   "E04": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E05": {
+  "corruption": "Renombrar Alcorcón (nombre que no casa con INE)",
+  "expected": {
+   "E05": 1
+  },
+  "observed": {
+   "E05": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E06": {
+  "corruption": "Borrar la única fila del CP 01001",
+  "expected": {
+   "E06": 1,
+   "E09": 1
+  },
+  "observed": {
+   "E06": 1,
+   "E09": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E07": {
+  "corruption": "Añadir CP falso 99999 a municipio real",
+  "expected": {
+   "E07": 1,
+   "E08": 1
+  },
+  "observed": {
+   "E07": 1,
+   "E08": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E08": {
+  "corruption": "Emparejar CP real de Alcorcón con municipio equivocado",
+  "expected": {
+   "E08": 1
+  },
+  "observed": {
+   "E08": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E09": {
+  "corruption": "Borrar una fila de un CP compartido (01117)",
+  "expected": {
+   "E09": 1
+  },
+  "observed": {
+   "E09": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E10": {
+  "corruption": "Fila de CP con municipio inexistente 28999",
+  "expected": {
+   "E08": 1,
+   "E10": 1
+  },
+  "observed": {
+   "E08": 1,
+   "E10": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E11": {
+  "corruption": "Duplicar la fila de Alcorcón",
+  "expected": {
+   "E11": 1
+  },
+  "observed": {
+   "E11": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E12": {
+  "corruption": "Dejar Alcorcón con PROVIN_PK huérfano",
+  "expected": {
+   "E03": 1,
+   "E10": 5,
+   "E12": 1
+  },
+  "observed": {
+   "E03": 1,
+   "E10": 5,
+   "E12": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E13": {
+  "corruption": "Añadir entidad colectiva huérfana (MUNICI_PK 999999999 inexistente)",
+  "expected": {
+   "E13": 1
+  },
+  "observed": {
+   "E13": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E14": {
+  "corruption": "Añadir entidad singular huérfana (ENTCOL_PK 999998 inexistente)",
+  "expected": {
+   "E14": 1
+  },
+  "observed": {
+   "E14": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E15": {
+  "corruption": "Añadir núcleo huérfano (ENTSIN_PK 999998 inexistente)",
+  "expected": {
+   "E15": 1
+  },
+  "observed": {
+   "E15": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ },
+ "E16": {
+  "corruption": "Añadir fila de TGTCODPOS con ruta 28007/00/99/01 que no existe en la jerarquía",
+  "expected": {
+   "E16": 1
+  },
+  "observed": {
+   "E16": 1
+  },
+  "exit": 1,
+  "verdict": "OK"
+ }
+}

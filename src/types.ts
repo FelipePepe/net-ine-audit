@@ -30,6 +30,30 @@ export interface NetCodPos {
   municipioCod: string;
   municipioId: string;
   codigoPostal: string;
+  /** ENTCOLINE / ENTSININE / NUCLEOINE; '' when the sub-municipal tables were not supplied. */
+  entcolCod: string;
+  entsinCod: string;
+  nucleoCod: string;
+}
+
+/** One row of TGTENTCOL / TGTENTSIN / TGTNUCLEO: its own PK plus the FK to its parent level. */
+export interface NetSubRow {
+  pk: string;
+  parentPk: string;
+  /** Code of the row within its parent (the *_CD_ID_*_IN column). */
+  code: string;
+  /** Display name (the *_NO_NOMBRE column); empty when the export has no such column. */
+  name: string;
+}
+
+/** The TGTMUNICI → TGTENTCOL → TGTENTSIN → TGTNUCLEO chains that resolve by PK; each Map is path → name. */
+export interface Hierarchy {
+  /** `municipioId/entcol` */
+  entcols: Map<string, string>;
+  /** `municipioId/entcol/entsin` */
+  entsins: Map<string, string>;
+  /** `municipioId/entcol/entsin/nucleo` */
+  nucleos: Map<string, string>;
 }
 
 /** The .net side of the comparison, built from the exported CSV files. */
@@ -39,6 +63,14 @@ export interface NetSnapshot {
   codPos: NetCodPos[];
   /** Municipality rows whose PROVIN_PK has no row in TGTPROVIN. */
   municipiosSinProvincia: NetMunicipio[];
+  /** Raw MUNICI_PK values of the TGTMUNICI export, for the E13 orphan check. */
+  municiPks: string[];
+  /** Sub-municipal rows; empty when their CSV was not supplied. */
+  entcols: NetSubRow[];
+  entsins: NetSubRow[];
+  nucleos: NetSubRow[];
+  /** Levels whose PK chain resolves up to a municipality; null when the sub-municipal tables were not supplied. */
+  hierarchy: Hierarchy | null;
 }
 
 /** One discrepancy found by a check. */

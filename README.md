@@ -4,7 +4,7 @@ Compares the INE callejero zip (source of truth) with CSV exports of the `.net` 
 
 ## Data
 
-The INE callejero zip (~50 MB) is official public data and is intentionally not stored in this repository. Download the edition you want to audit:
+The INE callejero zip (~50 MB) is official public data and is intentionally not stored in this repository. Download the edition you want to audit (or let `./run-probe.sh --download` fetch it, see below):
 
 - 2026-07 edition: <https://www.ine.es/prodyser/callejero/caj_esp/caj_esp_072026.zip>
   - 49,804,674 bytes · SHA-256 `b2e4522a8870558f7300a44b4575ec32b45d2c19f60b8324dd5c951609a3cac6`
@@ -53,7 +53,19 @@ pnpm probe -- --zip caj_esp_072026.zip --provin provin.csv --munici munici.csv -
   --entcol entcol.csv --entsin entsin.csv --nucleo nucleo.csv --out out-probe
 ```
 
-Shortcut: `./run-probe.sh [--full] <zip> <csv-dir> [out-dir]` expects `TGTPROVIN.csv`, `TGTMUNICI.csv`, `TGTCODPOS.csv`, `TGTENTCOL.csv`, `TGTENTSIN.csv` and `TGTNUCLEO.csv` in `<csv-dir>` (default out-dir `out-probe`).
+Shortcut: `./run-probe.sh [--full] [--download[=MMYYYY]] [<zip>] <csv-dir> [out-dir]` expects `TGTPROVIN.csv`, `TGTMUNICI.csv`, `TGTCODPOS.csv`, `TGTENTCOL.csv`, `TGTENTSIN.csv` and `TGTNUCLEO.csv` in `<csv-dir>` (default out-dir `out-probe`).
+
+With `--download` the script fetches the INE zip first (edition `MMYYYY`, default `072026`) into `downloads/` (git-ignored), shows a progress bar, verifies it and starts the probe right after; the zip argument is then omitted:
+
+```sh
+./run-probe.sh --download csv-dir                # edition 072026
+./run-probe.sh --download=012026 --full csv-dir out-probe
+```
+
+- The file is written as `.part` and renamed only when the download ends, so an interrupted run resumes where it stopped.
+- A zip already in `downloads/` is checked and reused. The SHA-256 is verified for the edition documented above; for other editions it is printed as unverified.
+- Stage lines and the progress bar go to stderr, so `./run-probe.sh --download csv-dir > report.txt` keeps the report clean.
+- `INE_BASE_URL` overrides the INE folder URL (for example a local mirror). Needs `curl` and `sha256sum`; this is the only part of the project that uses the network.
 
 All six tables are required. The hypothesis under test is that the INE 5-digit entity code `ab cd e` is `.net` ENTCOL code + ENTSIN code + a check digit. The report has four blocks:
 
